@@ -1,0 +1,5 @@
+- Added torch toggle button to the scanner screen
+- Major improvements to alarm scheduling, boot broadcast, and background service reliability
+- Added robust file-based logging for troubleshooting
+- Added UI Automator and alarm instrumentation test suite
+- Performance improvements and optimizations
