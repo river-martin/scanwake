@@ -48,6 +48,8 @@ class AlarmService : Service() {
             putExtra(AlarmScheduler.EXTRA_ALARM_LABEL, currentAlarmLabel)
             putExtra(AlarmScheduler.EXTRA_BARCODE_VALUE, currentBarcodeValue)
             putExtra(AlarmScheduler.EXTRA_BARCODE_LABEL, currentBarcodeLabel)
+            putExtra(AlarmScheduler.EXTRA_RINGTONE_URI, currentRingtoneUriStr)
+            putExtra(AlarmScheduler.EXTRA_VIBRATE, currentVibrate)
             setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
 

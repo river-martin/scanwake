@@ -6,6 +6,7 @@ import android.content.Intent
 import io.github.river_martin.scanwake.data.local.ScanWakeDatabase
 import io.github.river_martin.scanwake.data.model.Alarm
 import io.github.river_martin.scanwake.data.repository.AlarmRepository
+import io.github.river_martin.scanwake.util.FileLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -14,8 +15,8 @@ import java.util.Calendar
 class BootReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        android.util.Log.d(
-            "ScanWakeBoot",
+        FileLogger.log(
+            "ScanWake",
             "BootReceiver onReceive triggered with action: ${intent.action}"
         )
         if (intent.action == Intent.ACTION_BOOT_COMPLETED ||
@@ -30,7 +31,7 @@ class BootReceiver : BroadcastReceiver() {
                         context.getSystemService(Context.USER_SERVICE) as android.os.UserManager
                     val isUnlocked = try {
                         userManager.isUserUnlocked
-                    } catch (e: Exception) {
+                    } catch (_: Exception) {
                         false
                     }
 
@@ -44,16 +45,16 @@ class BootReceiver : BroadcastReceiver() {
                                     val alarm = repo.getAlarmById(id)
                                     if (alarm != null) {
                                         repo.updateAlarm(alarm.copy(isEnabled = false))
-                                        android.util.Log.d(
-                                            "ScanWakeBoot",
+                                        FileLogger.log(
+                                            "ScanWake",
                                             "Processed pending DB disable for alarm ID $id on unlock"
                                         )
                                     }
                                 }
                             }
                         } catch (e: Exception) {
-                            android.util.Log.e(
-                                "ScanWakeBoot",
+                            FileLogger.log(
+                                "ScanWake",
                                 "Error processing pending disables on unlock",
                                 e
                             )
@@ -68,8 +69,8 @@ class BootReceiver : BroadcastReceiver() {
                             val db = ScanWakeDatabase.getDatabase(context)
                             val repo = AlarmRepository(db.alarmDao(), db.savedBarcodeDao())
                             val enabledAlarms = repo.getEnabledAlarms()
-                            android.util.Log.d(
-                                "ScanWakeBoot",
+                            FileLogger.log(
+                                "ScanWake",
                                 "Found ${enabledAlarms.size} enabled alarms in Room DB. Re-syncing BootAlarmStorage."
                             )
                             enabledAlarms.forEach { alarm ->
@@ -77,8 +78,8 @@ class BootReceiver : BroadcastReceiver() {
                                 alarmsToSchedule.add(alarm)
                             }
                         } catch (e: Exception) {
-                            android.util.Log.e(
-                                "ScanWakeBoot",
+                            FileLogger.log(
+                                "ScanWake",
                                 "Error syncing BootAlarmStorage from Room, falling back to DP storage",
                                 e
                             )
@@ -86,8 +87,8 @@ class BootReceiver : BroadcastReceiver() {
                         }
                     } else {
                         alarmsToSchedule.addAll(BootAlarmStorage.loadAll(context))
-                        android.util.Log.d(
-                            "ScanWakeBoot",
+                        FileLogger.log(
+                            "ScanWake",
                             "Loaded ${alarmsToSchedule.size} alarms from Device Protected Storage (Locked)."
                         )
                     }
@@ -102,21 +103,21 @@ class BootReceiver : BroadcastReceiver() {
                         }
 
                         if (alarm.daysOfWeek.isBlank() && target.before(now)) {
-                            android.util.Log.d(
-                                "ScanWakeBoot",
+                            FileLogger.log(
+                                "ScanWake",
                                 "Dropping missed one-time alarm ID ${alarm.id} (target ${alarm.hour}:${alarm.minute} has passed)"
                             )
                             BootAlarmStorage.remove(context, alarm.id)
                         } else {
-                            android.util.Log.d(
-                                "ScanWakeBoot",
+                            FileLogger.log(
+                                "ScanWake",
                                 "Rescheduling alarm ID ${alarm.id} for ${alarm.hour}:${alarm.minute} (Days: ${alarm.daysOfWeek}, Label: ${alarm.label})"
                             )
                             scheduler.schedule(alarm)
                         }
                     }
                 } catch (e: Exception) {
-                    android.util.Log.e("ScanWakeBoot", "Error in BootReceiver", e)
+                    FileLogger.log("ScanWake", "Error in BootReceiver", e)
                 } finally {
                     pendingResult.finish()
                 }

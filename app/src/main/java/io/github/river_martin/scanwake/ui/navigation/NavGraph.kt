@@ -81,7 +81,7 @@ fun ScanWakeNavGraph(
                     BootAlarmStorage.save(context, alarm)
                 }
             } catch (e: Exception) {
-                android.util.Log.e("ScanWakeBoot", "Error in startup alarm re-scheduling", e)
+                io.github.river_martin.scanwake.util.FileLogger.log("ScanWake", "Error in startup alarm re-scheduling", e)
             }
         }
     }

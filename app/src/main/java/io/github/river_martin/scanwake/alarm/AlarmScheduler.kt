@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import androidx.annotation.RequiresApi
 import io.github.river_martin.scanwake.MainActivity
 import io.github.river_martin.scanwake.data.model.Alarm
 import java.util.Calendar
@@ -13,12 +14,19 @@ class AlarmScheduler(private val context: Context) {
 
     private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
-    fun schedule(alarm: Alarm) {
+    fun schedule(alarm: Alarm, triggerMillisOverride: Long? = null) {
         if (!alarm.isEnabled) {
             return
         }
 
-        val triggerTimeMillis = calculateNextTriggerTime(alarm)
+        val triggerTimeMillis = triggerMillisOverride ?: calculateNextTriggerTime(alarm)
+        val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
+
+        io.github.river_martin.scanwake.util.FileLogger.log(
+            "ScanWake",
+            "AlarmScheduler.schedule() called: ID=${alarm.id}, time=${alarm.hour}:${alarm.minute}, triggerMillis=$triggerTimeMillis, canScheduleExactAlarms=$canExact, days=${alarm.daysOfWeek}, label=${alarm.label}"
+        )
+
         val intent = Intent(context, AlarmReceiver::class.java).apply {
             putExtra(EXTRA_ALARM_ID, alarm.id)
             putExtra(EXTRA_ALARM_LABEL, alarm.label)
@@ -35,13 +43,6 @@ class AlarmScheduler(private val context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        // Check exact alarm permission on Android 12+
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (!alarmManager.canScheduleExactAlarms()) {
-                // Fallback or scheduling warning
-            }
-        }
-
         // Show intent for when user taps alarm icon in status bar
         val showIntent = Intent(context, MainActivity::class.java)
         val showPendingIntent = PendingIntent.getActivity(
@@ -54,13 +55,14 @@ class AlarmScheduler(private val context: Context) {
         try {
             val alarmClockInfo = AlarmManager.AlarmClockInfo(triggerTimeMillis, showPendingIntent)
             alarmManager.setAlarmClock(alarmClockInfo, pendingIntent)
-            android.util.Log.d("ScanWakeBoot", "Successfully scheduled alarm ID ${alarm.id} for trigger time $triggerTimeMillis")
+            io.github.river_martin.scanwake.util.FileLogger.log("ScanWake", "Successfully scheduled alarm ID ${alarm.id} for trigger time $triggerTimeMillis (exact alarm clock set)")
         } catch (e: Exception) {
-            android.util.Log.e("ScanWakeBoot", "Failed to schedule alarm ID ${alarm.id}", e)
+            io.github.river_martin.scanwake.util.FileLogger.log("ScanWake", "Failed to schedule alarm ID ${alarm.id} at trigger time $triggerTimeMillis", e)
         }
     }
 
     fun cancel(alarm: Alarm) {
+        io.github.river_martin.scanwake.util.FileLogger.log("ScanWake", "AlarmScheduler.cancel() called for ID=${alarm.id}, label=${alarm.label}")
         val intent = Intent(context, AlarmReceiver::class.java)
         val pendingIntent = PendingIntent.getBroadcast(
             context,
@@ -71,6 +73,9 @@ class AlarmScheduler(private val context: Context) {
         if (pendingIntent != null) {
             alarmManager.cancel(pendingIntent)
             pendingIntent.cancel()
+            io.github.river_martin.scanwake.util.FileLogger.log("ScanWake", "Successfully canceled alarm ID ${alarm.id}")
+        } else {
+            io.github.river_martin.scanwake.util.FileLogger.log("ScanWake", "No pending broadcast intent found to cancel for alarm ID ${alarm.id}")
         }
     }
 
