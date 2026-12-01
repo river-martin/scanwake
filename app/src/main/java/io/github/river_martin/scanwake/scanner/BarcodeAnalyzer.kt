@@ -12,8 +12,8 @@ class BarcodeAnalyzer(
     private val reader = BarcodeReader().apply {
         options = BarcodeReader.Options().apply {
             tryHarder = true
-            tryRotate = true
-            tryInvert = true
+            tryRotate = false
+            tryInvert = false
         }
     }
 
